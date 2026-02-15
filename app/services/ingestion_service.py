@@ -5,13 +5,16 @@ from app.core.interfaces import VectorStoreProvider, Document
 from app.services.factory import get_vector_provider, get_parser
 from langchain_text_splitters import MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter
 
+from app.services.summarization_service import SummarizationService
+
 class IngestionService:
     def __init__(self):
         self.vector_provider = get_vector_provider()
+        self.summarizer = SummarizationService()
 
     def ingest_directory(self, directory_path: str) -> int:
         """
-        Percorre o diretório, analisa arquivos, aplica chunking híbrido (Markdown + Recursivo),
+        Percorre o diretório, analisa arquivos, gera sumários, aplica chunking híbrido (Markdown + Recursivo),
         extrai metadados do sprint e adiciona ao vector store.
         Retorna o número de chunks (documentos) adicionados.
         """
@@ -51,17 +54,38 @@ class IngestionService:
                     final_chunks = []
                     
                     for raw_doc in raw_documents:
-                        # B. Split por Cabeçalhos Markdown
+                        full_content = raw_doc.page_content
+                        
+                        # [NEW] B. Generate & Index Summary
+                        # We treat the summary as a special "Parent" document
+                        print(f"Generating summary for {file}...")
+                        summary_text = self.summarizer.generate_summary(full_content)
+                        
+                        summary_metadata = raw_doc.metadata.copy()
+                        summary_metadata.update({
+                            "sprint_id": sprint_id,
+                            "source": file_path,
+                            "filename": file,
+                            "type": "summary", # Flag to identify this doc
+                            "is_parent": True
+                        })
+                        
+                        final_chunks.append(Document(
+                            page_content=f"**DOCUMENT SUMMARY**: {summary_text}",
+                            metadata=summary_metadata
+                        ))
+
+                        # C. Split por Cabeçalhos Markdown
                         # Nota: split_text espera uma string, raw_doc.page_content
                         md_chunks = markdown_splitter.split_text(raw_doc.page_content)
                         
-                        # C. Split Recursivo em chunks grandes
+                        # D. Split Recursivo em chunks grandes
                         # text_splitter.split_documents espera uma lista de Documentos (que md_chunks já são, mas do langchain)
                         # Precisamos garantir compatibilidade ou converter se necessário.
                         # MarkdownHeaderTextSplitter retorna documentos do langchain.
                         recursive_chunks = text_splitter.split_documents(md_chunks)
                         
-                        # D. Enriquecer e Injetar Contexto
+                        # E. Enriquecer e Injetar Contexto
                         for chunk in recursive_chunks:
                             # Extrair cabeçalhos para formar string de contexto
                             # Metadados do langchain vêm em chunk.metadata
@@ -88,6 +112,7 @@ class IngestionService:
                             final_metadata["sprint_id"] = sprint_id
                             final_metadata["source"] = file_path
                             final_metadata["filename"] = file
+                            final_metadata["type"] = "chunk" # Flag for standard chunks
                             
                             # Converter para nosso modelo de Documento interno
                             final_chunks.append(Document(
@@ -95,11 +120,11 @@ class IngestionService:
                                 metadata=final_metadata
                             ))
                             
-                    # E. Salvar no Vector Store
+                    # F. Salvar no Vector Store
                     if final_chunks:
                         if self.vector_provider.add_documents(final_chunks):
                             total_docs += len(final_chunks)
-                            print(f"Ingested {file} (Sprint {sprint_id}) - {len(final_chunks)} chunks")
+                            print(f"Ingested {file} (Sprint {sprint_id}) - {len(final_chunks)} chunks (incl. summary)")
                         
                 except Exception as e:
                     print(f"Failed to ingest {file_path}: {e}")

@@ -1,0 +1,14 @@
+--- Verifying Smart Search ---
+
+[TEST 1] Threshold / Fallback
+Query: xyz123abc cake recipe
+Sources found: 0
+SUCCESS: No sources returned (Fallback triggered).
+
+[TEST 2] Grouping & Context
+Query: Validation
+Sources found: 1
+First Source: {'sprint': 1, 'file': 'story.md', 'score': 1.0827500820159912}
+SUCCESS: Source contains score and sprint.
+
+Verification Complete.

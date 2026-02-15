@@ -42,22 +42,29 @@ class ChromaAdapter(VectorStoreProvider):
     def search(self, query: str, k: int = 4) -> List[Document]:
         results = self.collection.query(
             query_texts=[query],
-            n_results=k
+            n_results=k,
+            include=["documents", "metadatas", "distances"]
         )
         
         documents = []
         if results and results["documents"]:
             for i in range(len(results["documents"][0])):
                 doc_content = results["documents"][0][i]
+                
                 # Chroma might return None if no metadata was stored, ensure it's a dict
                 metadata_raw = results["metadatas"][0][i] if results["metadatas"] else None
                 metadata = metadata_raw if metadata_raw is not None else {}
+                
                 doc_id = results["ids"][0][i]
+                
+                # Extract distance
+                distance = results["distances"][0][i] if results["distances"] else 0.0
                 
                 documents.append(Document(
                     page_content=doc_content,
                     metadata=metadata,
-                    id=doc_id
+                    id=doc_id,
+                    score=distance
                 ))
         
         return documents

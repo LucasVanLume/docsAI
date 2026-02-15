@@ -6,6 +6,7 @@ class Document(BaseModel):
     page_content: str
     metadata: Dict[str, Any] = Field(default_factory=dict)
     id: Optional[str] = None
+    score: Optional[float] = None
 
 class LLMProvider(ABC):
     @abstractmethod

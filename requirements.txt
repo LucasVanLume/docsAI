@@ -9,3 +9,4 @@ streamlit
 requests
 langchain-text-splitters
 docling
+cachetools

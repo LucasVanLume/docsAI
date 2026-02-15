@@ -21,11 +21,50 @@ def ingest_documents(request: IngestRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+from app.services.intent_service import IntentService, IntentType
+from app.core.cache import get_cached_response, set_cached_response
+import random
+
 @app.post(f"{settings.API_V1_STR}/chat")
 def chat(request: ChatRequest):
-    service = RAGService()
-    try:
-        result = service.query(request.question)
-        return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    # 1. CHECK CACHE
+    cached = get_cached_response(request.question)
+    if cached:
+        return cached
+
+    # 2. CLASSIFY INTENT
+    intent_service = IntentService()
+    intent = intent_service.classify(request.question)
+
+    response_payload = {}
+
+    # 3. ROUTE REQUEST
+    if intent == IntentType.GREETING:
+        greetings = [
+            "Olá! Sou o assistente do projeto. Como posso ajudar com as HUs hoje?",
+            "Oi! Estou pronto para tirar dúvidas sobre as Sprints.",
+            "Olá! Pergunte-me qualquer coisa sobre a documentação."
+        ]
+        response_payload = {
+            "answer": random.choice(greetings),
+            "sources": []
+        }
+
+    elif intent == IntentType.OFF_TOPIC:
+        response_payload = {
+            "answer": "Desculpe, sou um assistente focado no Projeto eTrânsito/SEFA. Só posso responder sobre HUs, Sprints e Regras de Negócio.",
+            "sources": []
+        }
+
+    else: # TECHNICAL (Default)
+        rag_service = RAGService()
+        try:
+            # The heavy lifting happens here
+            response_payload = rag_service.query(request.question)
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=str(e))
+
+    # 4. SET CACHE (Only for successful technical answers or consistent greetings)
+    set_cached_response(request.question, response_payload)
+
+    return response_payload

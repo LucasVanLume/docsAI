@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables
+.env
+
+# Virtual Environment
+venv/
+env/
+
+# IDEs
+.vscode/
+.idea/
+
+# Project Data & Artifacts
+db/
+data/
+test_data/
+verification_log.txt
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,5 +1,5 @@
 ---
-trigger: always_on
+description: Implementation Plan - DocsAI (Modular Timeline-Aware RAG)
 ---
 
 # Implementation Plan - DocsAI (Modular Timeline-Aware RAG)

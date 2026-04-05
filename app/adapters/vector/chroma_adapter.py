@@ -1,15 +1,30 @@
 from typing import List
 import chromadb
 from chromadb.config import Settings
+from chromadb.api.types import EmbeddingFunction, Documents, Embeddings
+from langchain_ollama import OllamaEmbeddings
 from app.core.interfaces import VectorStoreProvider, Document
 from app.core.config import settings
 import uuid
 import hashlib
 
+class OllamaChromaEmbedder(EmbeddingFunction):
+    def __init__(self):
+        self.embedder = OllamaEmbeddings(
+            model=settings.OLLAMA_EMBED_MODEL,
+            base_url=settings.OLLAMA_HOST
+        )
+        
+    def __call__(self, input: Documents) -> Embeddings:
+        return self.embedder.embed_documents(input)
+
 class ChromaAdapter(VectorStoreProvider):
     def __init__(self):
         self.client = chromadb.PersistentClient(path=settings.CHROMA_DB_PATH)
-        self.collection = self.client.get_or_create_collection("docs")
+        self.collection = self.client.get_or_create_collection(
+            name="docs",
+            embedding_function=OllamaChromaEmbedder()
+        )
 
     def add_documents(self, chunks: List[Document]) -> bool:
         try:

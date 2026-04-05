@@ -1,0 +1,15 @@
+version: '3.8'
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: docsai_ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+    # O entrypoint original `ollama serve` funcionara normalmente, executaremos os pulls na primeira inicializacao via exec da IDE.
+
+volumes:
+  ollama_data:

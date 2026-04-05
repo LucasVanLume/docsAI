@@ -16,7 +16,9 @@ class Settings(BaseSettings):
     
     # LLM Settings
     LLM_PROVIDER: LLMProvider = LLMProvider.OLLAMA
-    OLLAMA_HOST: str = "http://100.122.128.98:11434"
+    OLLAMA_HOST: str = "http://localhost:11434"
+    OLLAMA_LLM_MODEL: str = "llama3.2"
+    OLLAMA_EMBED_MODEL: str = "mxbai-embed-large"
     OPENAI_API_KEY: str | None = None
     
     # Vector Store Settings

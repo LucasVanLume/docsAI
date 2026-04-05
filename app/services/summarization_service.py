@@ -9,12 +9,12 @@ class SummarizationService:
         safe_text = text[:12000] 
         
         system_instruction = (
-            "You are a Technical Writer. Summarize the following software documentation "
-            "in 3 to 5 concise sentences. Focus on: \n"
-            "1. The main feature or goal.\n"
-            "2. Key validation rules or entities involved.\n"
-            "3. Any specific Sprint mention.\n"
-            "Do NOT add preamble like 'Here is the summary'. Just output the summary."
+            "Você é um Redator Técnico. Resuma a documentação de software a seguir "
+            "em 3 a 5 frases concisas. Foque em: \n"
+            "1. O principal recurso ou objetivo.\n"
+            "2. Principais regras de validação ou entidades envolvidas.\n"
+            "3. Qualquer menção específica a Sprints.\n"
+            "NÃO adicione introduções como 'Aqui está o resumo'. Apenas forneça o resumo."
         )
         
         prompt = f"DOCUMENT CONTENT:\n{safe_text}"
